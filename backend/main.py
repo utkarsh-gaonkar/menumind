@@ -37,13 +37,18 @@ from fastapi.middleware.cors import CORSMiddleware
 
 app = FastAPI()
 
-# Allow CORS for all origins (or specify your Vercel URL)
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],  # Allows all domains (e.g. Vercel, localhost)
+    allow_origins=[
+        "https://menumind-wine.vercel.app",
+        "https://menumind-utk6.vercel.app",
+        "http://localhost:5173",
+        "http://localhost:3000",
+    ],
+    allow_origin_regex=r"https://.*\.vercel\.app",  # Matches ANY Vercel URL
     allow_credentials=True,
-    allow_methods=["*"],  # Allows POST, GET, OPTIONS, etc.
-    allow_headers=["*"],  # Allows all headers
+    allow_methods=["*"],
+    allow_headers=["*"],
 )
 # Register feature routers with /api prefix
 app.include_router(ocr.router, prefix="/api")
