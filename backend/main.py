@@ -32,16 +32,19 @@ app = FastAPI(
 # server specifically. Vite's default port also isn't stable across restarts
 # (5173, then 5174, etc. if one is taken), so a fixed origin list is fragile
 # too. Use a regex that accepts any localhost/127.0.0.1 port instead.
-CORS_ORIGIN_REGEX = r"^http://(localhost|127\.0\.0\.1):\d+$"
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 
+app = FastAPI()
+
+# Allow CORS for all origins (or specify your Vercel URL)
 app.add_middleware(
     CORSMiddleware,
-    allow_origin_regex=CORS_ORIGIN_REGEX,
+    allow_origins=["*"],  # Allows all domains (e.g. Vercel, localhost)
     allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_methods=["*"],  # Allows POST, GET, OPTIONS, etc.
+    allow_headers=["*"],  # Allows all headers
 )
-
 # Register feature routers with /api prefix
 app.include_router(ocr.router, prefix="/api")
 app.include_router(translate.router, prefix="/api")
