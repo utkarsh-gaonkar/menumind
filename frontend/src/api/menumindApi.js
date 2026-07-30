@@ -1,9 +1,11 @@
 import axios from 'axios';
 
+// Live Render API Base URL
+const API_BASE_URL = "https://menumind-wm2o.onrender.com/api";
+
 // Central Axios instance. All backend calls for MenuMind go through here.
 const client = axios.create({
-  baseURL: 'http://localhost:8000/api',
-  timeout: 60000,
+  baseURL: API_BASE_URL,
 });
 
 /**
@@ -13,11 +15,6 @@ const client = axios.create({
  *   2. POST /translate     -> { raw_text: translatedText }
  *   3. POST /analyze       -> { dishes }
  *
- * NOTE: this used to POST to a single `/scan` endpoint that doesn't exist
- * on the backend (main.py only registers /api/ocr/scan, /api/translate,
- * /api/analyze, /api/voice/ask). Fixed to call each real endpoint in
- * sequence instead.
- *
  * @param {File|Blob} imageFile - the captured/uploaded menu photo
  * @param {object} profile - { diet, allergens, language }
  * @returns {Promise<{dishes: Array}>}
@@ -25,7 +22,7 @@ const client = axios.create({
 export async function scanMenu(imageFile, profile) {
   // Step 1: OCR
   const formData = new FormData();
-  formData.append('file', imageFile); // ocr.py expects `file: UploadFile = File(...)`
+  formData.append('file', imageFile);
 
   const { data: scanData } = await client.post('/ocr/scan', formData, {
     headers: { 'Content-Type': 'multipart/form-data' },
@@ -40,7 +37,6 @@ export async function scanMenu(imageFile, profile) {
   const translatedText = translateData.raw_text;
 
   // Step 3: Analyze against diet profile
-  // DietProfile (schemas.py) requires diet_type, allergens, target_language.
   const { data: analyzeData } = await client.post('/analyze', {
     translated_text: translatedText,
     diet_profile: {
@@ -55,16 +51,8 @@ export async function scanMenu(imageFile, profile) {
 
 /**
  * Send a recorded voice question (base64 audio) to the assistant endpoint.
- * Backend returns a transcript, text answer, and base64-encoded synthesized
- * speech answer.
  *
- * NOTE: this used to POST to `/ask` (404 — no such route) with a payload
- * shape that didn't match AskRequest. Fixed to hit `/voice/ask` with the
- * field names voice.py actually reads (question_audio_base64, menu_context,
- * target_language). Verify these against models/schemas.py if AskRequest
- * differs from what voice.py implies.
- *
- * @param {string} base64Audio - base64-encoded audio (no data: prefix)
+ * @param {string} base64Audio - base64-encoded audio
  * @param {object} context - { profile, dishes } for grounding the answer
  * @returns {Promise<{transcript: string, answer_text: string, answer_audio_base64: string}>}
  */
